@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Discord Webhook Sender</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0e14;
+      --surface: #13151f;
+      --surface2: #1a1d2e;
+      --border: #2a2d42;
+      --accent: #5865f2;
+      --accent2: #eb459e;
+      --accent3: #57f287;
+      --text: #e8eaf6;
+      --muted: #6b7094;
+      --input-bg: #0f1119;
+      --glow: rgba(88,101,242,0.25);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(88,101,242,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 90%, rgba(235,69,158,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 60% 40%, rgba(87,242,135,0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Grid overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(88,101,242,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88,101,242,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 20px 8px 10px;
+      margin-bottom: 24px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-wrap span {
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    h1 .grad {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    /* MAIN CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      animation: fadeUp 0.7s 0.1s ease both;
+    }
+
+    .card-header {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .card-header-title {
+      margin-left: 8px;
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+    }
+
+    .card-body { padding: 28px; }
+
+    /* FORM SECTIONS */
+    .section {
+      margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    label .required { color: var(--accent2); margin-left: 3px; }
+    label .optional {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 5px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+
+    textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+
+    select option { background: var(--surface2); }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* COLOR PICKER */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-row input[type="color"] {
+      width: 44px; height: 44px;
+      padding: 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .color-row input[type="text"] { flex: 1; }
+
+    /* TWO COLUMN */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* FIELDS ROW */
+    .fields-container { display: flex; flex-direction: column; gap: 10px; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: border-color 0.2s;
+    }
+
+    .field-row:hover { border-color: rgba(88,101,242,0.4); }
+
+    .field-row input {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 13px;
+    }
+
+    .field-row input:focus { box-shadow: none; border: none; }
+
+    .field-row .toggle-wrap {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .toggle {
+      width: 30px; height: 16px;
+      background: var(--border);
+      border-radius: 100px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on { background: var(--accent3); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: white;
+      transition: left 0.2s;
+    }
+    .toggle.on::after { left: 16px; }
+
+    .btn-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      line-height: 1;
+    }
+
+    .btn-remove:hover { color: var(--accent2); background: rgba(235,69,158,0.1); }
+
+    .btn-add-field {
+      display: flex; align-items: center; gap: 8px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .btn-add-field:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(88,101,242,0.05);
+    }
+
+    /* PREVIEW */
+    .preview-section {
+      margin-top: 8px;
+      background: #36393f;
+      border-radius: 14px;
+      padding: 20px;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .preview-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .discord-msg {
+      display: flex;
+      gap: 14px;
+    }
+
+    .avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .msg-right { flex: 1; min-width: 0; }
+
+    .msg-username {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .msg-bot-tag {
+      background: var(--accent);
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .msg-timestamp {
+      font-size: 11px;
+      color: #72767d;
+      margin-left: 6px;
+    }
+
+    /* EMBED PREVIEW */
+    .embed-preview {
+      margin-top: 6px;
+      background: #2f3136;
+      border-radius: 8px;
+      padding: 12px 14px 12px 14px;
+      border-left: 4px solid var(--accent);
+      max-width: 480px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .embed-author {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .embed-author-icon {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      overflow: hidden;
+    }
+
+    .embed-author-name { font-size: 12px; font-weight: 600; color: #dcddde; }
+
+    .embed-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #00b0f4;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .embed-description {
+      font-size: 13px;
+      color: #dcddde;
+      line-height: 1.6;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .embed-fields { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+    .embed-field { min-width: 140px; }
+    .embed-field.inline { flex: 1; }
+    .embed-field-name { font-size: 12px; font-weight: 700; color: #dcddde; margin-bottom: 2px; }
+    .embed-field-value { font-size: 12px; color: #b9bbbe; }
+
+    .embed-image { width: 100%; border-radius: 6px; margin: 8px 0; display: none; }
+    .embed-thumbnail {
+      position: absolute; top: 12px; right: 12px;
+      width: 60px; height: 60px; border-radius: 6px;
+      object-fit: cover; display: none;
+    }
+
+    .embed-footer {
+      display: flex; align-items: center; gap: 6px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 8px;
+      margin-top: 4px;
+    }
+
+    .embed-footer-icon {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+    }
+
+    .embed-footer-text { font-size: 11px; color: #72767d; }
+
+    /* ACTION BUTTONS */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 28px;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 24px rgba(88,101,242,0.35);
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: #4752c4;
+      box-shadow: 0 6px 32px rgba(88,101,242,0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* STATUS TOAST */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      z-index: 999;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(12px);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { background: rgba(87,242,135,0.15); border: 1px solid var(--accent3); color: var(--accent3); }
+    #toast.error { background: rgba(235,69,158,0.15); border: 1px solid var(--accent2); color: var(--accent2); }
+    #toast.loading { background: rgba(88,101,242,0.15); border: 1px solid var(--accent); color: var(--accent); }
+
+    /* SPINNER */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-icon">🪝</div>
+      <span>discord webhook sender</span>
+    </div>
+    <h1>Kirim <span class="grad">Embed</span> ke Discord</h1>
+    <p class="subtitle">Buat dan kirim pesan embed kustom ke channel Discord kamu</p>
+  </header>
+
+  <!-- FORM CARD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <span class="card-header-title">webhook-config.json</span>
+    </div>
+    <div class="card-body">
+
+      <!-- WEBHOOK URL -->
+      <div class="section">
+        <div class="section-label">⚙️ Konfigurasi Webhook</div>
+        <div class="field">
+          <label>Webhook URL <span class="required">*</span></label>
+          <input type="url" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." />
+          <p class="hint">💡 Dapatkan dari: Server Settings → Integrations → Webhooks</p>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Username Bot <span class="optional">(opsional)</span></label>
+            <input type="text" id="botUsername" placeholder="My Bot" oninput="updatePreview()" />
+          </div>
+          <div class="field">
+            <label>Avatar URL <span class="optional">(opsional)</span></label>
+            <input type="url" id="avatarUrl" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="field">
+          <label>Pesan di luar Embed <span class="optional">(opsional)</span></label>
+          <input type="text" id="contentMsg" placeholder="@everyone Hei! Ada pengumuman baru 📢" oninput="updatePreview()" />
+        </div>
+      </div>
+
+      <!-- EMBED SETTINGS -->
+      <div class="section">
+        <div class="section-label">🎨 Tampilan Embed</div>
+        <div class="field">
+          <label>Judul Embed <span class="optional">(opsional)</span></label>
+          <input type="text" id="embedTitle" placeholder="📢 Judul Pengumuman" oninput="updatePreview()" />
+        </div>
+        <div class="field">
+          <label>URL Judul <span class="optional">(klik judul akan buka link ini)</span></label>
+          <input type="url" id="embedUrl" placeholder="https://..." />
+        </div>
+        <div class="field">
+          <label>Deskripsi <span class="optional">(opsional)</span></label>
+          <textarea id="embedDesc" placeholder="Tulis isi pesan di sini...&#10;Mendukung **bold**, *italic*, dan markdown Discord." oninput="updatePreview()"></textarea>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Warna Sisi Kiri</label>
+            <div class="color-row">
+              <input type="color" id="embedColorPicker" value="#5865f2" oninput="syncColor('picker')" />
+              <input type="text" id="embedColorHex" value="#5865f2" placeholder="#5865f2" oninput="syncColor('hex')" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Timestamp <span class="optional">(opsional)</span></label>
+            <select id="embedTimestamp" onchange="updatePreview()">
+              <option value="">— Tidak ada —</option>
+              <option value="now">Waktu sekarang</option>
+              <option value="custom">Kustom</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTHOR & FOOTER -->
+      <div class="section">
+        <div class="section-label">✍️ Author & Footer</div>
+        <div class="two-col">
+          <div class="field">
+            <label>Nama Author <span class="optional">(opsional)</span></label>
+            <input type="text" id="authorName" placeholder="Admin Server" oninput="updatePreview()" />
+          </div>
+          <div class="field">
+            <label>Icon URL Author <span class="optional">(opsional)</span></label>
+            <input type="url" id="authorIcon" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Teks Footer <span class="optional">(opsional)</span></label>
+            <input type="text" id="footerText" placeholder="Server Rules • discord.gg/..." oninput="updatePreview()" />
+          </div>
+          <div class="field">
+            <label>Icon URL Footer <span class="optional">(opsional)</span></label>
+            <input type="url" id="footerIcon" placeholder="https://..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- IMAGES -->
+      <div class="section">
+        <div class="section-label">🖼️ Gambar</div>
+        <div class="two-col">
+          <div class="field">
+            <label>URL Gambar Utama <span class="optional">(opsional)</span></label>
+            <input type="url" id="embedImage" placeholder="https://..." oninput="updatePreview()" />
+          </div>
+          <div class="field">
+            <label>URL Thumbnail <span class="optional">(pojok kanan)</span></label>
+            <input type="url" id="embedThumbnail" placeholder="https://..." oninput="updatePreview()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- FIELDS -->
+      <div class="section">
+        <div class="section-label">📋 Fields Tambahan</div>
+        <div class="fields-container" id="fieldsContainer"></div>
+        <button class="btn-add-field" onclick="addField()">
+          <span>＋</span> Tambah Field
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-section" id="previewSection" style="margin-top:24px;">
+    <div class="preview-label">👁️ Live Preview</div>
+    <div class="discord-msg">
+      <div class="avatar" id="prevAvatar">🤖</div>
+      <div class="msg-right">
+        <div>
+          <span class="msg-username" id="prevUsername">Webhook Bot</span>
+          <span class="msg-bot-tag">BOT</span>
+          <span class="msg-timestamp">Hari ini pukul 00:00</span>
+        </div>
+        <div id="prevContent" style="font-size:14px;color:#dcddde;margin-bottom:6px;display:none;"></div>
+        <div class="embed-preview" id="embedPreview">
+          <img class="embed-thumbnail" id="prevThumbnail" />
+          <div class="embed-author" id="prevAuthorRow" style="display:none;">
+            <div class="embed-author-icon" id="prevAuthorIcon">👤</div>
+            <span class="embed-author-name" id="prevAuthorName"></span>
+          </div>
+          <div class="embed-title" id="prevTitle">Judul Embed</div>
+          <div class="embed-description" id="prevDesc">Deskripsi embed akan tampil di sini...</div>
+          <div class="embed-fields" id="prevFields"></div>
+          <img class="embed-image" id="prevImage" />
+          <div class="embed-footer" id="prevFooterRow" style="display:none;">
+            <div class="embed-footer-icon" id="prevFooterIcon">🔷</div>
+            <span class="embed-footer-text" id="prevFooterText"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <button class="btn btn-secondary" onclick="resetForm()">🗑️ Reset</button>
+    <button class="btn btn-primary" id="sendBtn" onclick="sendWebhook()">
+      <span class="spinner" id="spinner"></span>
+      <span id="sendLabel">🚀 Kirim ke Discord</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <span id="toastIcon"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  // ─── FIELDS ───────────────────────────────────────────────
+  let fieldCount = 0;
+
+  function addField() {
+    const id = fieldCount++;
+    const container = document.getElementById('fieldsContainer');
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    row.id = `field-${id}`;
+    row.innerHTML = `
+      <input type="text" placeholder="Nama Field" id="fname-${id}" oninput="updatePreview()" />
+      <input type="text" placeholder="Nilai Field" id="fval-${id}" oninput="updatePreview()" />
+      <div class="toggle-wrap">
+        <div class="toggle" id="ftoggle-${id}" onclick="toggleInline(${id})"></div>
+        <span>Inline</span>
+      </div>
+      <button class="btn-remove" onclick="removeField(${id})">✕</button>
+    `;
+    container.appendChild(row);
+    updatePreview();
+  }
+
+  function removeField(id) {
+    document.getElementById(`field-${id}`)?.remove();
+    updatePreview();
+  }
+
+  function toggleInline(id) {
+    const t = document.getElementById(`ftoggle-${id}`);
+    t.classList.toggle('on');
+    updatePreview();
+  }
+
+  function getFields() {
+    const rows = document.querySelectorAll('.field-row');
+    return Array.from(rows).map(row => {
+      const id = row.id.replace('field-', '');
+      const name = document.getElementById(`fname-${id}`)?.value.trim() || '';
+      const value = document.getElementById(`fval-${id}`)?.value.trim() || '';
+      const inline = document.getElementById(`ftoggle-${id}`)?.classList.contains('on') || false;
+      return name || value ? { name: name || '\u200b', value: value || '\u200b', inline } : null;
+    }).filter(Boolean);
+  }
+
+  // ─── COLOR SYNC ───────────────────────────────────────────
+  function syncColor(source) {
+    const picker = document.getElementById('embedColorPicker');
+    const hex = document.getElementById('embedColorHex');
+    if (source === 'picker') {
+      hex.value = picker.value;
+    } else {
+      const val = hex.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) picker.value = val;
+    }
+    updatePreview();
+  }
+
+  // ─── LIVE PREVIEW ─────────────────────────────────────────
+  function updatePreview() {
+    const title = document.getElementById('embedTitle').value;
+    const desc = document.getElementById('embedDesc').value;
+    const color = document.getElementById('embedColorHex').value || '#5865f2';
+    const username = document.getElementById('botUsername').value || 'Webhook Bot';
+    const content = document.getElementById('contentMsg').value;
+    const authorName = document.getElementById('authorName').value;
+    const footerText = document.getElementById('footerText').value;
+    const imgUrl = document.getElementById('embedImage').value;
+    const thumbUrl = document.getElementById('embedThumbnail').value;
+    const ts = document.getElementById('embedTimestamp').value;
+
+    // Username & avatar
+    document.getElementById('prevUsername').textContent = username;
+
+    // Content
+    const contentEl = document.getElementById('prevContent');
+    if (content) { contentEl.textContent = content; contentEl.style.display = 'block'; }
+    else { contentEl.style.display = 'none'; }
+
+    // Color bar
+    document.getElementById('embedPreview').style.borderLeftColor = color;
+
+    // Title
+    const titleEl = document.getElementById('prevTitle');
+    titleEl.textContent = title || 'Judul Embed';
+    titleEl.style.display = title ? 'block' : 'none';
+
+    // Desc
+    const descEl = document.getElementById('prevDesc');
+    descEl.textContent = desc || 'Deskripsi embed akan tampil di sini...';
+
+    // Author
+    const authorRow = document.getElementById('prevAuthorRow');
+    if (authorName) {
+      authorRow.style.display = 'flex';
+      document.getElementById('prevAuthorName').textContent = authorName;
+    } else { authorRow.style.display = 'none'; }
+
+    // Footer
+    const footerRow = document.getElementById('prevFooterRow');
+    if (footerText) {
+      footerRow.style.display = 'flex';
+      let ftxt = footerText;
+      if (ts === 'now') ftxt += ' • ' + new Date().toLocaleString('id-ID');
+      document.getElementById('prevFooterText').textContent = ftxt;
+    } else if (ts === 'now') {
+      footerRow.style.display = 'flex';
+      document.getElementById('prevFooterText').textContent = new Date().toLocaleString('id-ID');
+    } else { footerRow.style.display = 'none'; }
+
+    // Image
+    const imgEl = document.getElementById('prevImage');
+    if (imgUrl) { imgEl.src = imgUrl; imgEl.style.display = 'block'; }
+    else { imgEl.style.display = 'none'; }
+
+    // Thumbnail
+    const thumbEl = document.getElementById('prevThumbnail');
+    if (thumbUrl) { thumbEl.src = thumbUrl; thumbEl.style.display = 'block'; }
+    else { thumbEl.style.display = 'none'; }
+
+    // Fields
+    const fieldsEl = document.getElementById('prevFields');
+    const fields = getFields();
+    fieldsEl.innerHTML = '';
+    fields.forEach(f => {
+      const fd = document.createElement('div');
+      fd.className = 'embed-field' + (f.inline ? ' inline' : '');
+      fd.innerHTML = `<div class="embed-field-name">${escHtml(f.name)}</div><div class="embed-field-value">${escHtml(f.value)}</div>`;
+      fieldsEl.appendChild(fd);
+    });
+
+    // Timestamp on footer
+    const now = new Date();
+    document.querySelector('.msg-timestamp').textContent =
+      'Hari ini pukul ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ─── BUILD PAYLOAD ────────────────────────────────────────
+  function buildPayload() {
+    const title = document.getElementById('embedTitle').value.trim();
+    const embedUrl = document.getElementById('embedUrl').value.trim();
+    const desc = document.getElementById('embedDesc').value.trim();
+    const colorHex = document.getElementById('embedColorHex').value.trim();
+    const authorName = document.getElementById('authorName').value.trim();
+    const authorIcon = document.getElementById('authorIcon').value.trim();
+    const footerText = document.getElementById('footerText').value.trim();
+    const footerIcon = document.getElementById('footerIcon').value.trim();
+    const imgUrl = document.getElementById('embedImage').value.trim();
+    const thumbUrl = document.getElementById('embedThumbnail').value.trim();
+    const ts = document.getElementById('embedTimestamp').value;
+    const content = document.getElementById('contentMsg').value.trim();
+    const username = document.getElementById('botUsername').value.trim();
+    const avatarUrl = document.getElementById('avatarUrl').value.trim();
+    const fields = getFields();
+
+    // Convert hex to decimal
+    const color = colorHex ? parseInt(colorHex.replace('#', ''), 16) : 5793266;
+
+    const embed = { color };
+    if (title) embed.title = title;
+    if (embedUrl) embed.url = embedUrl;
+    if (desc) embed.description = desc;
+    if (authorName) embed.author = { name: authorName, ...(authorIcon && { icon_url: authorIcon }) };
+    if (footerText || footerIcon) embed.footer = { text: footerText || ' ', ...(footerIcon && { icon_url: footerIcon }) };
+    if (imgUrl) embed.image = { url: imgUrl };
+    if (thumbUrl) embed.thumbnail = { url: thumbUrl };
+    if (fields.length) embed.fields = fields;
+    if (ts === 'now') embed.timestamp = new Date().toISOString();
+
+    const payload = { embeds: [embed] };
+    if (content) payload.content = content;
+    if (username) payload.username = username;
+    if (avatarUrl) payload.avatar_url = avatarUrl;
+    return payload;
+  }
+
+  // ─── SEND ─────────────────────────────────────────────────
+  async function sendWebhook() {
+    const url = document.getElementById('webhookUrl').value.trim();
+    if (!url) { showToast('error', '❌', 'Masukkan Webhook URL terlebih dahulu!'); return; }
+    if (!url.startsWith('https://discord.com/api/webhooks/')) {
+      showToast('error', '⚠️', 'URL webhook tidak valid. Harus dari discord.com'); return;
+    }
+
+    const btn = document.getElementById('sendBtn');
+    const spinner = document.getElementById('spinner');
+    const label = document.getElementById('sendLabel');
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    label.textContent = 'Mengirim...';
+    showToast('loading', '⏳', 'Mengirim pesan ke Discord...');
+
+    try {
+      const payload = buildPayload();
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 204 || res.ok) {
+        showToast('success', '✅', 'Pesan berhasil dikirim ke Discord!');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast('error', '❌', `Gagal: ${err.message || 'HTTP ' + res.status}`);
+      }
+    } catch (e) {
+      showToast('error', '❌', 'Gagal terhubung. Periksa URL & koneksi internet.');
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      label.textContent = '🚀 Kirim ke Discord';
+    }
+  }
+
+  // ─── RESET ────────────────────────────────────────────────
+  function resetForm() {
+    if (!confirm('Reset semua isian?')) return;
+    ['webhookUrl','botUsername','avatarUrl','contentMsg','embedTitle','embedUrl','embedDesc',
+     'authorName','authorIcon','footerText','footerIcon','embedImage','embedThumbnail'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    document.getElementById('embedColorHex').value = '#5865f2';
+    document.getElementById('embedColorPicker').value = '#5865f2';
+    document.getElementById('embedTimestamp').value = '';
+    document.getElementById('fieldsContainer').innerHTML = '';
+    fieldCount = 0;
+    updatePreview();
+    showToast('success', '🗑️', 'Form berhasil direset!');
+  }
+
+  // ─── TOAST ────────────────────────────────────────────────
+  let toastTimeout;
+  function showToast(type, icon, msg) {
+    const t = document.getElementById('toast');
+    t.className = '';
+    t.classList.add(type);
+    document.getElementById('toastIcon').textContent = icon;
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimeout);
+    if (type !== 'loading') {
+      toastTimeout = setTimeout(() => t.classList.remove('show'), 3500);
+    }
+  }
+
+  // ─── INIT ─────────────────────────────────────────────────
+  updatePreview();
+  // Update timestamp every minute
+  setInterval(updatePreview, 60000);
+</script>
+</body>
+</html>
